@@ -326,6 +326,17 @@ def _clear_staging() -> None:
     print("Cleared staging/.")
 
 
+def _stamp_dates() -> None:
+    from pencil_extract import photo_dates
+    stamped = skipped = 0
+    for media, record in photos.iter_staged():
+        if photo_dates.stamp(media, str(record.get("url") or "")):
+            stamped += 1
+        else:
+            skipped += 1
+    print(f"Stamped {stamped} photo(s); skipped {skipped} (no upload time in URL or not a JPEG).")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="pencil-extract")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -341,6 +352,10 @@ def main(argv: list[str] | None = None) -> None:
     )
     sub.add_parser("inspect", help="Open a visible browser and dump DOM/network probes")
     sub.add_parser("clear-staging", help="Wipe staging/ without touching .state/seen.json")
+    sub.add_parser("stamp-dates", help="Write each staged photo's upload date into its EXIF")
+    up = sub.add_parser("upload-photos", help="Upload staged photos to a Google Photos album")
+    up.add_argument("--limit", type=int, help="Upload at most N photos (oldest first)")
+    up.add_argument("--dry-run", action="store_true", help="Only count what would be uploaded")
 
     args = parser.parse_args(argv)
 
@@ -352,6 +367,11 @@ def main(argv: list[str] | None = None) -> None:
             inspect_main()
         elif args.cmd == "clear-staging":
             _clear_staging()
+        elif args.cmd == "stamp-dates":
+            _stamp_dates()
+        elif args.cmd == "upload-photos":
+            from pencil_extract import gphotos
+            gphotos.upload(limit=args.limit, dry_run=args.dry_run)
     except ConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)
         sys.exit(2)

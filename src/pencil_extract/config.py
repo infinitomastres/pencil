@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
 from pencil_extract.paths import REPO_ROOT
 
 load_dotenv(REPO_ROOT / ".env")
+
+DEFAULT_TIMEZONE = "America/Bogota"
+
+
+def school_tz() -> ZoneInfo:
+    return ZoneInfo(os.environ.get("TIMEZONE", DEFAULT_TIMEZONE))
 
 
 class ConfigError(RuntimeError):
@@ -34,5 +41,5 @@ class Config:
         return cls(
             email=email,
             password=password,
-            timezone=os.environ.get("TIMEZONE", "Europe/Madrid"),
+            timezone=os.environ.get("TIMEZONE", DEFAULT_TIMEZONE),
         )
