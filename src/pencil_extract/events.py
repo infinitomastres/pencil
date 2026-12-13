@@ -77,15 +77,24 @@ def _flatten_locations(captures: Captures) -> dict[str, str]:
 
 
 def _as_list(body: Any) -> list[Any]:
+    items: list[Any] = []
     if isinstance(body, list):
-        return body
-    if isinstance(body, dict):
+        items = body
+    elif isinstance(body, dict):
         # appointments-per-user returns {success, datetime, appointments: [...]}
         for key in ("appointments", "data", "events", "items", "results"):
             v = body.get(key)
             if isinstance(v, list):
-                return v
-    return []
+                items = v
+                break
+    # Pencil wraps each appointment in its own one-element list.
+    flat: list[Any] = []
+    for item in items:
+        if isinstance(item, list):
+            flat.extend(item)
+        else:
+            flat.append(item)
+    return flat
 
 
 def _parse(raw: Any, locations: dict[str, str]) -> StagedEvent | None:
