@@ -19,11 +19,12 @@ import mimetypes
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 from playwright.async_api import Page
 
+from pencil_extract import photo_dates
 from pencil_extract.api_sniff import Capture, Captures
 from pencil_extract.paths import PHOTOS_DIR
 from pencil_extract.state import Seen
@@ -132,6 +133,7 @@ async def scrape(
             if not saved:
                 continue
             _write_sidecar(saved, record)
+            photo_dates.stamp(saved, record["url"])
             staged.append(StagedPhoto(
                 id=photo_id,
                 kid=record["kid"],
@@ -145,6 +147,19 @@ async def scrape(
         print(f"  skipped {skipped_existing} photo(s) already on disk from a prior extract")
 
     return staged
+
+
+def iter_staged() -> Iterator[tuple[Path, dict[str, Any]]]:
+    """Yield (media file, sidecar record) for every photo under staging/photos/."""
+    for sidecar in sorted(PHOTOS_DIR.glob("*/*.json")):
+        media = sidecar.with_suffix("")
+        if not media.exists():
+            continue
+        try:
+            record = json.loads(sidecar.read_text())
+        except json.JSONDecodeError:
+            continue
+        yield media, record
 
 
 # ---------- helpers ----------

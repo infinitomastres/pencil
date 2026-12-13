@@ -67,7 +67,30 @@ Other commands:
 
 ```bash
 python -m pencil_extract clear-staging   # wipe staging/ without touching state
+python -m pencil_extract stamp-dates     # write upload dates into staged photos' EXIF
+python -m pencil_extract upload-photos   # upload new staged photos to Google Photos
 ```
+
+## Google Photos
+
+Pencil's JPGs have no EXIF date, so `extract` stamps each new photo with its
+upload time (taken from the S3 key, converted to `$TIMEZONE`). `upload-photos`
+then sends anything not yet uploaded into a "Pencil – school photos" album and
+records what it sent in `.state/google_photos.json`.
+
+One-time setup in the [Google Cloud Console](https://console.cloud.google.com/):
+
+1. Create a project and enable the **Photos Library API**.
+2. Configure the OAuth consent screen: **External**, and add your own Google
+   account as a test user.
+3. Create an OAuth client of type **Desktop app** and download its JSON to
+   `.secrets/google-oauth-client.json` (gitignored).
+4. Run `python -m pencil_extract upload-photos --limit 3`. A browser opens for
+   consent; click past "Google hasn't verified this app" since it's your own.
+   The token is saved to `.secrets/google-photos-token.json`.
+
+While the consent screen is in **Testing**, Google expires the token after 7
+days. For unattended runs, set its publishing status to **In production**.
 
 ## Files of note
 
